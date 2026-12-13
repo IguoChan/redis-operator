@@ -56,7 +56,9 @@ vet: ## Run go vet against code.
 
 .PHONY: test
 test: manifests generate fmt vet envtest ## Run tests.
-	KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" go test ./... -coverprofile cover.out
+	assets="$${KUBEBUILDER_ASSETS:-$$($(ENVTEST) use $(ENVTEST_K8S_VERSION) --use-deprecated-gcs=false --bin-dir $(LOCALBIN) -p path)}"; \
+	test -x "$$assets/kube-apiserver" && test -x "$$assets/etcd" || { echo "Incomplete envtest assets in $$assets" >&2; exit 1; }; \
+	KUBEBUILDER_ASSETS="$$assets" go test ./... -coverprofile cover.out
 
 ##@ Build
 

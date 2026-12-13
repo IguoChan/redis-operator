@@ -13,9 +13,6 @@ spec:
   sentinelImage: redis:7.0
   redisReplicas: 3
   sentinelReplicas: 3
-  masterNodePort: 30999
-  nodePort: 31000
-  sentinelNodePort: 31001
   storage:
     size: 1Gi
-    hostPath: /data
+    # storageClassName: standard

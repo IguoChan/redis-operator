@@ -66,6 +66,8 @@ spec:
                     default: 9121
                     description: 端口
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   resources:
                     description: 资源限制
@@ -127,11 +129,12 @@ spec:
                 minimum: 30000
                 type: integer
               storage:
-                description: 存储配置
+                default:
+                  size: 1Gi
+                description: 存储配置，创建后不可更改
                 properties:
                   hostPath:
-                    default: /data
-                    description: 主机目录路径
+                    description: 'Deprecated: 仅用于识别旧配置。请先迁移数据，再改用 PVC。'
                     type: string
                   size:
                     anyOf:
@@ -141,6 +144,9 @@ spec:
                     description: 存储大小
                     pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                     x-kubernetes-int-or-string: true
+                  storageClassName:
+                    description: 省略时使用集群默认 StorageClass，空字符串表示使用无存储类的卷。
+                    type: string
                 type: object
             type: object
           status:
@@ -148,6 +154,9 @@ spec:
             properties:
               endpoint:
                 description: Redis 服务端点
+                type: string
+              message:
+                description: 等待或调谐失败的原因
                 type: string
               phase:
                 description: 部署状态

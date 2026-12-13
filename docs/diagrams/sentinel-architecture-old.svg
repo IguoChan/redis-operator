@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="910" viewBox="0 0 1120 910" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">旧版 RedisSentinel 架构与 Kind 示例中的三条连接路径</title>
+  <desc id="desc">宿主机 26379 经节点 31001 访问一个 Sentinel，6378 经 30999 访问带 master 标签的 Redis，6379 经 31000 访问任一 Redis。Operator 直接查询 Sentinel Pod IP，修改角色标签和 Endpoints。两个 Headless Service 提供 Pod DNS。</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif; fill: #172e49; font-size: 21px; text-anchor: middle }
+      .heading { font-size: 23px; font-weight: 700; text-anchor: start }
+      .label { font-weight: 700; font-size: 23px }
+      .note { font-size: 18px; fill: #465d73 }
+      .blue { fill: #2557a7 }
+      .violet { fill: #6743a3 }
+      .green { fill: #076a58 }
+      .amber { fill: #97481d }
+      .arrow { fill: none; stroke-width: 2.8; stroke-linejoin: round }
+    </style>
+    <marker id="blue" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#3668b6" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="violet" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#7856b5" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#07846c" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="amber" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#b65a26" d="M0 1L10 5 0 9Z"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="910" rx="18" fill="#fff"/>
+
+  <!-- Control plane. The old reconciler connected directly to a Sentinel Pod. -->
+  <rect x="12" y="12" width="1096" height="194" rx="14" fill="#edf4ff"/>
+  <text x="38" y="51" class="heading blue">旧版资源管理 · Kubernetes</text>
+  <g fill="#fff" stroke="#abc4ea" stroke-width="1.6">
+    <rect x="38" y="75" width="245" height="105" rx="12"/>
+    <rect x="382" y="75" width="262" height="105" rx="12"/>
+    <rect x="752" y="75" width="330" height="105" rx="12"/>
+  </g>
+  <text x="160" y="117" class="label">RedisSentinel CR</text>
+  <text x="160" y="151" class="note">3 个 Redis · 3 个 Sentinel</text>
+  <text x="513" y="117" class="label">Operator</text>
+  <text x="513" y="151" class="note">改角色标签、写 Endpoints</text>
+  <text x="917" y="117" class="label">2 个 StatefulSet · 手工建 PV</text>
+  <text x="917" y="151" class="note">5 个 Service · 2 个 ConfigMap</text>
+  <g class="arrow" stroke="#3668b6" marker-end="url(#blue)">
+    <path d="M283 133H379"/>
+    <path d="M644 133H749"/>
+  </g>
+  <text x="332" y="118" class="note blue">声明期望</text>
+  <text x="698" y="118" class="note blue">创建或更新</text>
+
+  <rect x="12" y="219" width="1096" height="522" rx="14" fill="#f6f8fb"/>
+  <text x="38" y="259" class="heading">运行时 · 本机发起的三种独立连接</text>
+  <path class="arrow" stroke="#3668b6" marker-end="url(#blue)" stroke-dasharray="8 5" d="M513 180V232H1054V319"/>
+  <text x="774" y="261" class="note blue">Operator 直接查主 · Sentinel Pod IP:26379</text>
+  <g class="note">
+    <text x="126" y="302" class="note">Kind 宿主机</text>
+    <text x="286" y="302" class="note">节点 NodePort</text>
+    <text x="480" y="302" class="note">Service 名称后缀</text>
+    <text x="697" y="302" class="note">选择后端</text>
+    <text x="943" y="302" class="note">目标 Pod</text>
+  </g>
+  <g fill="#fff" stroke="#a9bace" stroke-width="1.6">
+    <rect x="38" y="322" width="176" height="90" rx="12"/>
+    <rect x="38" y="493" width="176" height="90" rx="12"/>
+    <rect x="38" y="617" width="176" height="90" rx="12"/>
+  </g>
+
+  <!-- The Service port is an alternative in-cluster entry, not an extra network hop. -->
+  <text x="126" y="360" class="label">查询哨兵</text>
+  <text x="126" y="391" class="note">127.0.0.1:26379</text>
+  <g fill="#f1ecfc" stroke="#bca6e0" stroke-width="1.6">
+    <rect x="358" y="322" width="244" height="90" rx="12"/>
+    <rect x="792" y="322" width="290" height="90" rx="12"/>
+  </g>
+  <text x="480" y="360" class="label violet">-sentinel</text>
+  <text x="480" y="391" class="note">Service 端口 26379</text>
+  <text x="937" y="360" class="label violet">Sentinel × 3</text>
+  <text x="937" y="391" class="note">每个 Pod 监听 26379</text>
+  <g class="arrow" stroke="#7856b5" marker-end="url(#violet)">
+    <path d="M214 377H355"/>
+    <path d="M602 377H789"/>
+    <path d="M1041 412V475"/>
+  </g>
+  <text x="286" y="361" class="violet">31001</text>
+  <text x="697" y="361" class="note violet">任选一个 Sentinel</text>
+  <text x="911" y="451" class="note violet">监控 Redis、执行切主</text>
+
+  <!-- The two Redis Services select different sets of the same three Pods. -->
+  <rect x="792" y="478" width="290" height="244" rx="14" fill="#fff4e9" stroke="#dbab86" stroke-width="1.6"/>
+  <text x="126" y="531" class="label">写入 Redis</text>
+  <text x="126" y="562" class="note">127.0.0.1:6378</text>
+  <g fill="#e2f6ee" stroke="#82c9b4" stroke-width="1.6">
+    <rect x="358" y="493" width="244" height="90" rx="12"/>
+    <rect x="807" y="493" width="260" height="90" rx="10"/>
+  </g>
+  <text x="480" y="531" class="label green">-redis-master</text>
+  <text x="480" y="562" class="note">Service 端口 6378</text>
+  <text x="937" y="531" class="label green">redis-2:6379</text>
+  <text x="937" y="562" class="note">标签同步后的主节点</text>
+  <g class="arrow" stroke="#07846c" marker-end="url(#green)">
+    <path d="M214 548H355"/>
+    <path d="M602 548H804"/>
+    <path d="M1017 583V628"/>
+  </g>
+  <text x="286" y="532" class="green">30999</text>
+  <text x="697" y="532" class="note green">redis-role=master</text>
+  <text x="928" y="613" class="note green">异步复制</text>
+  <rect x="807" y="631" width="260" height="76" rx="10" fill="#fff" stroke="#dbab86" stroke-width="1.6"/>
+  <text x="937" y="663" class="label">redis-0 / redis-1</text>
+  <text x="937" y="692" class="note">两个副本也监听 6379</text>
+
+  <text x="126" y="655" class="label">普通连接</text>
+  <text x="126" y="686" class="note">127.0.0.1:6379</text>
+  <rect x="358" y="617" width="244" height="90" rx="12" fill="#fff4e9" stroke="#dbab86" stroke-width="1.6"/>
+  <text x="480" y="655" class="label amber">-redis</text>
+  <text x="480" y="686" class="note">Service 端口 6379</text>
+  <g class="arrow" stroke="#b65a26" marker-end="url(#amber)">
+    <path d="M214 672H355"/>
+    <path d="M602 672H757V604H789"/>
+  </g>
+  <text x="679" y="655" class="note amber">主或副本均可</text>
+  <text x="679" y="701" class="note amber">每条连接选一个</text>
+
+  <rect x="12" y="754" width="1096" height="144" rx="14" fill="#edf4ff"/>
+  <text x="38" y="792" class="heading blue">集群内部 · 两个 Headless Service 提供 Pod DNS</text>
+  <path d="M562 809V878" stroke="#abc4ea" stroke-width="1.6"/>
+  <text x="286" y="835" class="label">-redis-headless</text>
+  <text x="286" y="870" class="note">初始监控和复制通过 DNS 定位 redis-0:6379</text>
+  <text x="833" y="835" class="label">-sentinel-headless</text>
+  <text x="833" y="870" class="note">提供 Sentinel Pod 名称，旧控制器查主用 Pod IP</text>
+</svg>

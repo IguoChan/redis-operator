@@ -22,10 +22,6 @@ spec:
       jsonPath: .status.phase
       name: phase
       type: string
-    - description: Redis endpoint
-      jsonPath: .status.endpoint
-      name: RedisEndpoint
-      type: string
     - description: Sentinel endpoint
       jsonPath: .status.sentinelEndpoint
       name: SentinelEndpoint
@@ -63,74 +59,73 @@ spec:
                 description: 'Image: Redis Image'
                 type: string
               masterNodePort:
-                default: 30999
-                description: 'NodePort: Redis NodePort for external access'
+                description: 'Deprecated: migrate clients to Sentinel discovery before
+                  upgrading.'
                 format: int32
-                maximum: 32767
-                minimum: 30000
                 type: integer
               nodePort:
-                default: 31000
-                description: 'NodePort: Redis NodePort for external access'
+                description: 'Deprecated: migrate clients to Sentinel discovery before
+                  upgrading.'
                 format: int32
-                maximum: 32767
-                minimum: 30000
                 type: integer
               redisReplicas:
                 default: 3
-                description: 'RedisReplicas: Number of Redis instances'
+                description: RedisReplicas can grow. Scaling down could remove the
+                  current master.
                 format: int32
+                maximum: 7
+                minimum: 3
                 type: integer
               sentinelImage:
                 default: redis:7.0
                 description: 'SentinelImage: Sentinel Image'
                 type: string
               sentinelNodePort:
-                default: 31001
-                description: 'SentinelNodePort: Sentinel NodePort for external access'
+                description: 'Deprecated: use the in-cluster Sentinel service.'
                 format: int32
-                maximum: 32767
-                minimum: 30000
                 type: integer
               sentinelReplicas:
                 default: 3
-                description: 'SentinelReplicas: Number of Sentinel instances'
+                description: SentinelReplicas is fixed at creation because Sentinel
+                  persists quorum.
                 format: int32
+                maximum: 7
+                minimum: 3
                 type: integer
               storage:
-                description: Storage configuration
+                default:
+                  size: 1Gi
+                description: Storage configuration is immutable after creation.
                 properties:
                   hostPath:
-                    default: /data
-                    description: Host path directory
+                    description: 'Deprecated: migrate data to PVCs before upgrading.'
                     type: string
                   size:
                     anyOf:
                     - type: integer
                     - type: string
                     default: 1Gi
-                    description: Storage size
+                    description: Size of each Redis PVC.
                     pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                     x-kubernetes-int-or-string: true
+                  storageClassName:
+                    description: Storage class for both Redis and Sentinel PVCs. Omit
+                      for the cluster default or use an empty string for volumes without
+                      a storage class.
+                    type: string
                 type: object
             type: object
           status:
             description: RedisSentinelStatus defines the observed state of RedisSentinel
             properties:
-              endpoint:
-                description: Redis endpoint
-                type: string
-              lastRoleUpdateTime:
-                format: date-time
-                type: string
-              master:
-                description: Master node name
+              message:
+                description: Reason for waiting or reconciliation failure.
                 type: string
               phase:
                 description: Deployment phase
                 type: string
               sentinelEndpoint:
-                description: Sentinel endpoint
+                description: In-cluster Sentinel service address for discovering mymaster.
                 type: string
             type: object
         type: object

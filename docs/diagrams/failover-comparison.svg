@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="738" viewBox="0 0 1120 738" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">同一次切主，两种写入恢复方式</title>
+  <desc id="desc">两个版本中 Sentinel 都负责选主。旧版 Operator 修改角色标签，Kubernetes 与 Operator 都更新后端记录。新版应用重新查询 Sentinel 后直连新主。旧主重启时也查询 Sentinel。</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif; font-size: 21px; fill: #172e49; text-anchor: middle }
+      .title { font-size: 24px; font-weight: 700 }
+      .old { fill: #963e24 }
+      .now { fill: #076a58 }
+      .note { font-size: 18px; fill: #46586b }
+      .step { stroke-width: 1.6; fill: #fff }
+      .arrow { fill: none; stroke-width: 2.4; stroke-linejoin: round }
+    </style>
+    <marker id="red" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#b65a3a" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#07846c" d="M0 1L10 5 0 9Z"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="738" fill="#fff" rx="18"/>
+  <rect x="12" y="12" width="1096" height="70" rx="12" fill="#172e49"/>
+  <text x="560" y="56" class="title" style="fill:#fff">同一个起点　redis-0 故障，Sentinel 已将 redis-2 提升为主节点</text>
+
+  <rect x="12" y="96" width="540" height="630" rx="14" fill="#fff3eb"/>
+  <text x="282" y="139" class="title old">旧版 · 更新写入 Service 的后端</text>
+  <g class="step" stroke="#e8bca9">
+    <rect x="43" y="162" width="478" height="64" rx="10"/>
+    <rect x="43" y="259" width="478" height="64" rx="10"/>
+    <rect x="43" y="366" width="228" height="94" rx="10"/>
+    <rect x="293" y="366" width="228" height="94" rx="10"/>
+    <rect x="43" y="518" width="478" height="64" rx="10"/>
+  </g>
+  <g class="arrow" stroke="#b65a3a" marker-end="url(#red)">
+    <path d="M282 226V256"/>
+    <path d="M282 323V343H157V363"/>
+    <path d="M282 323V343H407V363"/>
+  </g>
+  <text x="282" y="202">Operator 查询一个 Sentinel</text>
+  <text x="282" y="299">更新 Pod 的 redis-role 标签</text>
+  <text x="157" y="405" font-weight="bold">Kubernetes</text>
+  <text x="157" y="435" class="note">按选择器维护后端</text>
+  <text x="407" y="405" font-weight="bold">Operator</text>
+  <text x="407" y="435" class="note">另写同名 Endpoints</text>
+  <text x="282" y="495" class="old">两边都可能改写同一份 Endpoints</text>
+  <text x="282" y="558">后端更新后，应用重新连接写入口</text>
+  <path d="M43 609H521" stroke="#e2b899"/>
+  <text x="282" y="649" class="title old">如果 redis-0 此时重启</text>
+  <text x="282" y="689">按序号以主节点启动，可能与新主冲突</text>
+
+  <rect x="568" y="96" width="540" height="630" rx="14" fill="#e9f7f2"/>
+  <text x="838" y="139" class="title now">新版 · 客户端重新发现主节点</text>
+  <g class="step" stroke="#96d2be">
+    <rect x="599" y="162" width="478" height="64" rx="10"/>
+    <rect x="599" y="259" width="478" height="64" rx="10"/>
+    <rect x="599" y="366" width="478" height="94" rx="10"/>
+    <rect x="599" y="518" width="478" height="64" rx="10"/>
+  </g>
+  <g class="arrow" stroke="#07846c" marker-end="url(#green)">
+    <path d="M838 226V256"/>
+    <path d="M838 323V363"/>
+    <path d="M838 460V515"/>
+  </g>
+  <text x="838" y="202">断线后，客户端向 Sentinel 查询 mymaster</text>
+  <text x="838" y="299">收到 redis-2 的 DNS 名和端口 6379</text>
+  <text x="838" y="405" font-weight="bold">客户端直接连接 redis-2</text>
+  <text x="838" y="435" class="note">用 ROLE 确认主节点身份，失败则重新发现</text>
+  <text x="838" y="558">应用恢复写入，无需等 Operator 调谐</text>
+  <path d="M599 609H1077" stroke="#98cebc"/>
+  <text x="838" y="649" class="title now">如果 redis-0 此时重启</text>
+  <text x="838" y="689">多数 Sentinel 指向 redis-2，作为副本加入</text>
+</svg>

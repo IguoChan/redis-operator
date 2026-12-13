@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">RedisSentinel 架构与一次写入</title>
+  <desc id="desc">Operator 调谐 Kubernetes 资源。客户端通过 Sentinel Service 获取主节点地址，再直接连接 Redis 主节点写入。Sentinel 监控 Redis 并负责切主。</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif; fill: #172e49; font-size: 21px; text-anchor: middle }
+      .heading { font-size: 23px; font-weight: 700; text-anchor: start }
+      .label { font-weight: 700; font-size: 23px }
+      .note { font-size: 18px; fill: #465d73 }
+      .blue { fill: #2557a7 }
+      .violet { fill: #6743a3 }
+      .green { fill: #076a58 }
+      .arrow { fill: none; stroke-width: 2.8; stroke-linejoin: round }
+    </style>
+    <marker id="blue" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#3668b6" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="violet" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#7856b5" d="M0 1L10 5 0 9Z"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path fill="#07846c" d="M0 1L10 5 0 9Z"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="660" rx="18" fill="#fff"/>
+  <!-- The diagram separates control flow from connection and replication traffic. -->
+  <rect x="12" y="12" width="1096" height="194" rx="14" fill="#edf4ff"/>
+  <text x="38" y="51" class="heading blue">资源管理 · Kubernetes</text>
+  <g fill="#fff" stroke="#abc4ea" stroke-width="1.6">
+    <rect x="38" y="75" width="245" height="105" rx="12"/>
+    <rect x="392" y="75" width="210" height="105" rx="12"/>
+    <rect x="715" y="75" width="367" height="105" rx="12"/>
+  </g>
+  <text x="160" y="117" class="label">RedisSentinel CR</text>
+  <text x="160" y="151" class="note">3 个 Redis · 3 个 Sentinel</text>
+  <text x="497" y="117" class="label">Operator</text>
+  <text x="497" y="151" class="note">按资源变化调谐</text>
+  <text x="898" y="117" class="label">2 个 StatefulSet 和卷模板</text>
+  <text x="898" y="151" class="note">3 个 Service · 2 个 ConfigMap</text>
+  <path class="arrow" stroke="#3668b6" marker-end="url(#blue)" d="M283 133H389"/>
+  <path class="arrow" stroke="#3668b6" marker-end="url(#blue)" d="M602 133H712"/>
+  <text x="337" y="118" class="note blue">声明期望</text>
+  <text x="658" y="118" class="note blue">创建或修复</text>
+
+  <rect x="12" y="219" width="1096" height="429" rx="14" fill="#f6f8fb"/>
+  <text x="38" y="259" class="heading">运行时 · 客户端怎样写入一条数据</text>
+  <path class="arrow" stroke="#3668b6" marker-end="url(#blue)" d="M898 180V236"/>
+  <text x="988" y="248" class="note blue">创建两组 Pod</text>
+
+  <rect x="38" y="296" width="198" height="259" rx="12" fill="#fff" stroke="#a9bace" stroke-width="1.6"/>
+  <text x="137" y="410" class="label">应用客户端</text>
+  <text x="137" y="444" class="note">支持 Sentinel</text>
+  <text x="137" y="471" class="note">断线后重新发现</text>
+
+  <rect x="458" y="283" width="245" height="92" rx="12" fill="#f1ecfc" stroke="#bca6e0" stroke-width="1.6"/>
+  <text x="580" y="322" class="label violet">Sentinel Service</text>
+  <text x="580" y="353" class="note">ClusterIP · 26379</text>
+  <rect x="792" y="283" width="290" height="92" rx="12" fill="#f1ecfc" stroke="#bca6e0" stroke-width="1.6"/>
+  <text x="937" y="322" class="label violet">Sentinel × 3</text>
+  <text x="937" y="353" class="note">监控组 mymaster</text>
+  <g class="arrow" stroke="#7856b5" marker-end="url(#violet)">
+    <path d="M236 337H455"/>
+    <path d="M703 337H789"/>
+    <path stroke-dasharray="8 5" d="M831 375V420H239"/>
+    <path d="M1011 375V469"/>
+  </g>
+  <text x="347" y="320" class="violet">1　查询主节点</text>
+  <text x="747" y="320" class="note violet">转发</text>
+  <text x="537" y="406" class="violet">2　返回 redis-2 的 DNS 名和端口 6379</text>
+  <text x="940" y="430" class="note violet">监控与切主</text>
+
+  <rect x="596" y="472" width="486" height="99" rx="12" fill="#e2f6ee" stroke="#82c9b4" stroke-width="1.6"/>
+  <text x="692" y="516" class="label green">redis-2</text>
+  <text x="692" y="547" class="note">当前主节点</text>
+  <text x="965" y="516" class="label green">redis-0 / redis-1</text>
+  <text x="965" y="547" class="note">两个副本</text>
+  <g class="arrow" stroke="#07846c" marker-end="url(#green)">
+    <path d="M236 527H593"/>
+    <path d="M764 529H889"/>
+  </g>
+  <text x="415" y="507" class="green">3　直连并校验 ROLE，再写入</text>
+  <text x="827" y="515" class="note green">异步复制</text>
+
+  <path d="M38 594H1082" stroke="#d4dfea"/>
+  <text x="560" y="627" class="note">两个 Headless Service 提供 Pod DNS。每个 Redis 和 Sentinel Pod 各挂载一个独立 PVC。</text>
+</svg>

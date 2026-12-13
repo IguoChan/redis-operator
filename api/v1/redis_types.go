@@ -30,9 +30,6 @@ const (
 	RedisPhaseReady   = "Ready"
 )
 
-// EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
-// NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
-
 // RedisSpec defines the desired state of Redis
 type RedisSpec struct {
 	// Image: Redis Image
@@ -45,7 +42,8 @@ type RedisSpec struct {
 	// +kubebuilder:default=31000
 	NodePort int32 `json:"nodePort,omitempty"`
 
-	// 存储配置
+	// 存储配置，创建后不可更改
+	// +kubebuilder:default={size:"1Gi"}
 	Storage StorageSpec `json:"storage,omitempty"`
 
 	// Exporter
@@ -58,8 +56,10 @@ type StorageSpec struct {
 	// +kubebuilder:default="1Gi"
 	Size resource.Quantity `json:"size,omitempty"`
 
-	// 主机目录路径
-	// +kubebuilder:default="/data"
+	// 省略时使用集群默认 StorageClass，空字符串表示使用无存储类的卷。
+	StorageClassName *string `json:"storageClassName,omitempty"`
+
+	// Deprecated: 仅用于识别旧配置。请先迁移数据，再改用 PVC。
 	HostPath string `json:"hostPath,omitempty"`
 }
 
@@ -73,6 +73,8 @@ type ExporterSpec struct {
 	Image string `json:"image,omitempty"`
 
 	// 端口
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
 	// +kubebuilder:default=9121
 	Port int32 `json:"port,omitempty"`
 
@@ -87,6 +89,9 @@ type RedisStatus struct {
 
 	// Redis 服务端点
 	Endpoint string `json:"endpoint,omitempty"`
+
+	// 等待或调谐失败的原因
+	Message string `json:"message,omitempty"`
 }
 
 //+kubebuilder:object:root=true
